@@ -1,0 +1,7 @@
+item,source_file,evidence_type,value,interval_or_n,reviewer_points
+Bitfinex netted IV slope,reports/theory/gmm_applied.json,executed (netting added after raw slope; 360-cell grid post headline),0.9713,0.9614 to 0.9812,"sxKE W2, HqoJ W2"
+Currency panel pooled IV (stress),reports/panel/results.json,pre-registered; P1 narrow fail,0.9780,0.9619 to 0.9889,"sxKE W3, zZnR Q2, HqoJ W3"
+Panel: Var(D) share of IV denominator,rebuttal/03_panel/results/triangular_decomposition.json,post hoc (rebuttal),0.9761,,"sxKE W3, zZnR Q2, HqoJ W3"
+"Q1 fuser MAE (bps, high-shift hours)",reports/q1/results.json,pre-registered; win,5.496,n=981,"sxKE W1, XAH5 W2, HqoJ W4"
+Q1 USD-quoted-source median MAE (bps),reports/q1/results.json,pre-registered comparator,6.196,,sxKE W1
+Fusion cells: fuser beats clean median,rebuttal/04_fusion/results/comparators.json,locked tests + post hoc column,3 of 9,,"sxKE W1, XAH5 W2, zZnR"

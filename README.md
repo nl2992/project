@@ -1,3 +1,3 @@
-# project
+# Anonymous supplementary material
 
-Paper source (`paper/`, with compiled `paper/main.pdf`) and the result files from the analyses reported in it (`reports/`). Raw market data and code are not included.
+Paper source (`paper/`, compiled `paper/main.pdf`), the result files of the analyses reported in it (`reports/`), and additional analyses run after the reviews (`rebuttal/*/results`, each file records its seed and protocol; these are post hoc and labelled as such). Raw market data and code are not included.

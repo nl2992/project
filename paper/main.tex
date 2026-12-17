@@ -18,6 +18,7 @@
 \input{generated/q1_numbers}
 \input{generated/q2_numbers}
 \input{generated/panel_numbers}
+\input{generated/panel_decomp_numbers}
 \input{generated/panel_fusion_numbers}
 \input{generated/panel_kraken_numbers}
 \input{generated/explore_numbers}
@@ -31,7 +32,7 @@
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}\setlength{\floatsep}{6pt plus 2pt minus 2pt}\setlength{\intextsep}{6pt plus 2pt minus 2pt}\setlength{\abovecaptionskip}{3pt}
 \begin{document}
 
-\title{Same Name, Different Unit: Identifying Source-Specific Units in Web Price Fusion}
+\title{Same Name, Different Unit: Exchange Dollars in Cryptocurrency Price Aggregation}
 
 \begin{abstract}
 Crypto prices are commonly quoted in dollars, but an exchange's dollar balance is a claim on that exchange and may not
@@ -41,12 +42,11 @@ in price. We develop an hourly method that separates exchange-specific dollar sh
 The price gap shared by all assets on an exchange estimates its dollar offset, and a
 stablecoin traded there, netted of its price on an outside exchange, tests whether that offset is a unit shift or demand
 for the assets.
-We apply the method from 2017 to 2025. On Bitfinex from November 2018 to May 2019, the netted stablecoin tracked the
+We apply the method to historical episodes from 2017 to 2025 and make no statement beyond that period. On Bitfinex from November 2018 to May 2019, the netted stablecoin tracked the
 dollar offset with slope \NumKStressDaySlopeAdj{} (\NumKStressDaySlopeAdjMoLo{} to
 \NumKStressDaySlopeAdjMoHi{}), a reading earlier work could not test. Binance.US in 2023 gave
 \NumUAnchorBnusSlope{}. A pre-registered panel of eight local-currency units on three exchanges gave a pooled
-\NumPNPooledStressLam{} (\NumPNPooledStressLo{} to \NumPNPooledStressHi{}), partly reflecting arbitrage within each
-exchange, and a second exchange gave \NumPKPooledStressLam{}; placebos that mismatch the currency gave slopes near
+\NumPNPooledStressLam{} (\NumPNPooledStressLo{} to \NumPNPooledStressHi{}), and a second exchange gave \NumPKPooledStressLam{}; the local-currency price of the stablecoin makes up \NumPDShareDen{} of the pooled slope's denominator, so both serve as consistency checks. Placebos that mismatch the currency gave slopes near
 \NumEXPlaceboStressPairMedian{}. These shifts distort aggregated prices: converting local-currency markets at official rates
 erred by \NumPFMaeO{} basis points against \NumPFMaeA{} through the exchange's own stablecoin, and the median of
 officially converted markets by \NumPFFusMOMae{} against \NumPFFusMAMae{}. Where most trading shared a stablecoin that
@@ -71,21 +71,22 @@ lost its peg, a frozen unit-aware method beat the median and two standard fusion
 \section{Introduction}
 Web price services convert and fuse quotes across venues and units. A price page quotes a local-currency market in dollars at an
 official exchange rate, and an aggregator, index or oracle combines prices from many sources as if they shared one unit. Both
-assume that every source's dollar is the same dollar, and some are not. A ledger balance, a platform credit, a price on a
-multi-currency marketplace and a loyalty point can all carry the name of a common unit without the same backing. When the
-backing of one source weakens, every price on that source moves together, and fusion reads a drift in the unit as a price change. Official-rate
+assume that every source's dollar is the same dollar, and some are not. An exchange's dollar is a balance on that exchange; when withdrawals are slow or banking is
+impaired, the balance can trade below a redeemable dollar, and every asset quoted there looks cheaper by the same proportion. Fusion then reads a drift in the unit as a price change. Official-rate
 conversion fails in the same way: the median of officially converted local-currency markets erred by \NumPFFusMOMae{} bps, against \NumPFFusMAMae{} for
 conversion through the venue's own stablecoin (\S\ref{sec:bench}).
 
-Detecting a unit shift is hard for two reasons. A source's unit is never quoted, and any single item can move
-for its own reasons. Source-reliability weights treat a source's error as noise that differs from claim to claim.
-Robust aggregation tolerates a minority of bad sources. Neither is built for an error that all of one source's claims share.
+% BEGIN ILLUSTRATIVE (toy numbers, not results)
+\emph{Example (hypothetical numbers).} Exchange A quotes BTC at \$100{,}000, ETH at \$3{,}000 and SOL at \$200; exchange B quotes
+\$95{,}000, \$2{,}850 and \$190. All three gaps are $-5\%$, so outlier rules see three unrelated disagreements, and the median of the
+two sources errs by $2.5\%$ against whichever is correct. A shared gap points to the source's unit, but it cannot say whether the unit moved or demand for every coin did. The stablecoin traded on B, netted of its
+price on an outside exchange, separates the two readings, because it is quoted in the exchange's dollar and is not one of the assets in demand.
+% END ILLUSTRATIVE
 
+Detecting a unit shift is hard: a source's unit is never quoted, any single item can move for its own reasons, and source-reliability weights and robust aggregation are not built for an error that all of one source's claims share.
 Crypto exchanges are a good test domain. An exchange quotes assets in ``USD'', but that dollar is a balance in its own
-ledger, redeemed through banking partners. When the partners leave, it can trade away from a bank dollar. Prices are
-public and hourly, and the failures are dated. Bitfinex is a clear case. From 2018 to 2019 its bitcoin price stood
-apart from other exchanges' prices for months (Figure~\ref{fig:unit} in \S\ref{sec:diag}), while its banking access was in doubt.
-People have argued, without a direct test, whether that premium reflected a discount on the exchange's dollar or on the coin.
+ledger, redeemed through banking partners, and prices are public, hourly and dated. Bitfinex's bitcoin price stood
+apart from other exchanges' prices for months in 2018--19 (Figure~\ref{fig:unit} in \S\ref{sec:diag}) while its banking access was in doubt, and people have argued, without a direct test, whether that premium reflected a discount on the exchange's dollar or on the coin.
 
 Our idea is that a shift in a source's unit moves every item on that source by the same amount. We call the part of the
 price gaps that all items share the source's \emph{offset}. Agreement of the gaps across unrelated items therefore
@@ -102,29 +103,24 @@ once \emph{netting} removes the anchor's own external value (we subtract its pri
 
 We make three contributions.
 \begin{enumerate}
-\item \emph{An anchored identification test and its results.} Each source's prices equal true prices plus a unit offset and an
+\item \emph{Identification.} Each source's prices equal true prices plus a unit offset and an
 item residual. The offset is identified by cross-item agreement and by a unit anchor corrected for the anchor's external price
-(\S\ref{sec:model}). The test checks whether Bitfinex's premium reflected a discount on its dollar, and it separates that
-dollar from Tether's own discount, which contaminates the raw anchor (\S\ref{sec:anchor}). A pre-registered panel of eight
-currency units on three venues gives a pooled slope just below one, which partly reflects triangular arbitrage within each
-venue, and a Kraken slice gives \NumPKPooledStressLam{} (\S\ref{sec:panel}). Simulations give its size and power,
-and a held-out validation on withheld assets, years and shared-dollar controls is consistent with the one-offset model
-(\S\ref{sec:heldout}).
-\item \emph{A fusion benchmark that shows when a plain median suffices and when it fails.} A plain median is hard to beat in three tests with
+(\S\ref{sec:model}). The estimand is the share of the offset's variation that is unit; simulations give its size and power and its failure modes
+(correlated residuals, instruments that load on demand, a distorted reference venue), and a test on Bitfinex separates the exchange's dollar from Tether's own discount (\S\ref{sec:anchor}).
+\item \emph{Measurement.} The Bitfinex slope, a Binance.US episode and a pre-registered panel of eight currency units. The venue's own USDT price enters both sides of the panel slope, so the panel serves as a consistency check, and a Kraken slice gives \NumPKPooledStressLam{} (\S\ref{sec:panel}). Held-out assets and years agree with the one-offset model (\S\ref{sec:heldout}); calm-year offsets and two 2023 shocks are sized in \S\ref{sec:noise}.
+\item \emph{Conditional fusion.} A plain median is hard to beat in three tests with
 frozen methods, and fails in two pre-registered ones. Where most trading shared a
 stablecoin that moved, the frozen unit-aware method beat the median, conversion and CRH. Where local-currency prices are converted at official rates, markets share a wedge of one sign and the
 median of the converted markets erred by \NumPFFusMOMae{} bps, against \NumPFFusMAMae{} for anchor conversion (\S\ref{sec:bench}).
-\item \emph{Measurement findings.} The sizes of the calm-year offsets and of two 2023 shocks (\S\ref{sec:noise}), and a
-second application to Korean exchanges (Appendix~\ref{app:korea}).
 \end{enumerate}
 
 \section{Related Work}
 \label{sec:related}
-\paragraph{Truth discovery and data fusion.} TruthFinder~\cite{yin2008truth} and CRH (conflict resolution on heterogeneous data)~\cite{li2014resolving} estimate
+\paragraph{Truth discovery and data fusion.} TruthFinder~\cite{yin2008truth} and CRH~\cite{li2014resolving} estimate
 each source's reliability from conflicting claims, and Dong et al.~\cite{dong2009integrating} show that dependent
 sources must not count as independent votes. These methods treat a source's error as reliability or noise. A unit
-offset is different: all of a source's claims share it, it can be large and persistent, and a
-reliable source can have it. The additive form resembles median polish and a two-way fixed-effects decomposition and is not new. We add the identification of the unit component by an anchor and
+offset is shared by all of a source's claims, can be large and persistent, and a
+reliable source can have it. The additive form resembles median polish and a two-way fixed-effects decomposition and is not new; we add the identification of the unit component by an anchor and
 validation on held-out items, episodes and sources (\S\ref{sec:bench}, Appendix~\ref{app:td}).
 
 \paragraph{Oracles and data quality.} Liu et al.~\cite{liu2021oracles} found that oracle prices deviate from exchange
@@ -132,15 +128,13 @@ rates. Nadler et al.~\cite{nadler2026oracles} benchmarked Chainlink feeds agains
 al.~\cite{schwenkler2026aggregate} audited crypto data vendors. Both take exchange prices as the benchmark; we ask which unit it is quoted in.
 
 \paragraph{Cross-exchange premia and stablecoins.} Makarov and Schoar~\cite{makarov2020trading} documented large,
-persistent price gaps across exchanges and a component common to gaps within a country. We identify an
-exchange-level component \emph{within} USD, per exchange and hour. The closest work is Flowerday et al.~\cite{flowerday2026bitcoin}, who studied bitcoin on four exchanges to mid-2021.
-They read Bitfinex's premium as possibly a discount on its dollar balances, a channel that ``cannot be tested
-directly'' with their data. We test it. Netting out an external Tether price
-separates the ledger-dollar shift from Tether's own discount, which otherwise contaminates the stablecoin anchor.
-Lyons and Viswanath-Natraj~\cite{lyons2023keeps} study Tether's own discount after the October 2018 attack. Other work links bitcoin gaps to capital controls~\cite{choi2019kimchi,borri2023discounts} and to exchange
-default risk~\cite{guo2025default}. Studies of pegs and runs treat a token's exchange price as the token's
-value~\cite{ma2025runs,liu2023anatomy}, and Griffin and Shams~\cite{griffin2020untethered} tied Tether issuance on
-Bitfinex to bitcoin prices. We separate a token move from a unit move on the same exchange.
+persistent price gaps across exchanges and a component common to gaps within a country; we identify an
+exchange-level component \emph{within} USD. The closest work is Flowerday et al.~\cite{flowerday2026bitcoin}, who read Bitfinex's premium as possibly a discount on its dollar balances, a channel that ``cannot be tested
+directly'' with their data. We test it: netting out an external Tether price
+separates the ledger-dollar shift from Tether's own discount~\cite{lyons2023keeps}, which otherwise contaminates the anchor.
+Other work links bitcoin gaps to capital controls~\cite{choi2019kimchi,borri2023discounts} and to exchange
+default risk~\cite{guo2025default}; studies of pegs and runs treat a token's exchange price as the token's
+value~\cite{ma2025runs,liu2023anatomy,griffin2020untethered}. We separate a token move from a unit move on the same exchange.
 
 \section{Model}
 \label{sec:model}
@@ -324,14 +318,12 @@ power. The test rejects the false null in the pure scenarios (S1, S2). When the 
 rejects a true $\lambda=1$, which is why we net.
 Appendix~\ref{app:anchor} gives the demand and placebo checks.
 
-\subsection{A pre-registered panel: eight currency units and a Kraken slice}
+\subsection{A pre-registered consistency check: eight currency units and a Kraken slice}
 \label{sec:panel}
-\paragraph{Design.} Three objections remain: the evidence is one episode, the netting was chosen after the raw slope was seen,
-and Kraken's independence is assumed. We therefore wrote the test down, time-stamped, before any data were listed
-(Table~\ref{tab:fixed}), fixing three terms: P1, the pooled IV interval excludes 0 and includes 1; P2, a majority of the
-currencies with at least 3 stress months lie in $[0.8, 1.2]$; and a falsification rule, the pooled upper bound falls below 0.5.
-A venue's local-currency balance can sit at a wedge to the official currency, so the same
-test applies to Binance in seven currencies (TRY, BRL, RUB, UAH, ZAR, ARS, NGN) and to Upbit and Bithumb in won: hourly $(D-X)$ on $L$, with the ether gap as instrument and Kraken's USDT/USD as $X$. All three
+\paragraph{Design.} The netting was chosen after the raw slope was seen, so we wrote a second test down, time-stamped, before any data were listed
+(Table~\ref{tab:fixed}), fixing P1 (the pooled IV interval excludes 0 and includes 1), P2 (a majority of the
+currencies with at least 3 stress months lie in $[0.8, 1.2]$) and a falsification rule (the pooled upper bound falls below 0.5).
+The same test applies to Binance in seven currencies (TRY, BRL, RUB, UAH, ZAR, ARS, NGN) and to Upbit and Bithumb in won: hourly $(D-X)$ on $L$, with the ether gap as instrument and Kraken's USDT/USD as $X$. All three
 series contain the official exchange rate, fixed within a UTC day, so day fixed effects cancel it. A venue-month counts as stress by a rule that uses $L$ only. Intervals come from a moving-block bootstrap
 over weeks.
 
@@ -342,9 +334,8 @@ currencies fell in the pre-registered range. The falsification rule was not trig
 zero and lies just below one, as on Bitfinex. OLS gave \NumPNRobOlsPooled{}; Binance.US's USDT price as $X$ gave
 \NumPNAltBusLam{} (\NumPNAltBusLo{} to \NumPNAltBusHi{}) and Bitstamp's \NumPNAltBstLam{}.
 
-A post hoc check treats whole currencies as the units of resampling. Resampling them gives a pooled $\hat\lambda$ of \NumPNClusLam{}
-with interval \NumPNClusLo{} to \NumPNClusHi{} (\NumPNClusDraws{} draws), and leaving out any one currency gives \NumPNLooMin{} to
-\NumPNLooMax{}. The effective number of independent units is about \NumPNNeffKish{} to \NumPNNeffDeff{} of 8. The Binance units alone give \NumPNBinOnlyLam{} (\NumPNBinOnlyLo{} to \NumPNBinOnlyHi{}), and monthly wedges ranged from \NumPNWedgeMin{} to \NumPNWedgeMax{} bps.
+Resampling whole currencies gives \NumPNClusLam{} (\NumPNClusLo{} to \NumPNClusHi{}), leaving out one currency gives \NumPNLooMin{} to
+\NumPNLooMax{}, and the effective number of independent units is about \NumPNNeffKish{} to \NumPNNeffDeff{} of 8. The Binance units alone give \NumPNBinOnlyLam{} (\NumPNBinOnlyLo{} to \NumPNBinOnlyHi{}).
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{figures/panel_figure.pdf}
@@ -352,26 +343,16 @@ with interval \NumPNClusLo{} to \NumPNClusHi{} (\NumPNClusDraws{} draws), and le
 \label{fig:panel}
 \end{figure*}
 
-\paragraph{A second venue: Kraken.} Seven of the eight units trade on Binance and share one external price and one instrument.
-We therefore pre-registered, before any Kraken fiat data were downloaded, the same within-day anchored test on Kraken's EUR, GBP, CAD, CHF and AUD
-markets against Bitstamp's BTC/USD (JPY failed the coverage rule), with Kraken's own USDT/USD as $X$ (Table~\ref{tab:fixed}). K1
-required the pooled IV interval to exclude 0 and K2 required a majority of currencies to lie in $[0.8, 1.2]$. Both passed. Pooled over
-\NumPKPooledStressDays{} unit-days, the slope was \NumPKPooledStressLam{} (\NumPKPooledStressLo{} to \NumPKPooledStressHi{}), and OLS
-\NumPKPooledStressOls{}. By currency it lay between \NumPKChfLam{} (CHF) and \NumPKEurLam{} (EUR), except for AUD
-(\NumPKAudLam{}, \NumPKAudLo{} to \NumPKAudHi{}). For these freely convertible currencies, intraday moves of the exchange rate enter both
-sides of the relation, so the slope is weak evidence of a venue-specific wedge.
+\paragraph{Decomposition (post hoc).} Let $C=L-D$ be the venue's implied BTC/USDT gap to Kraken's BTC/USD, and $L_2=C_2+D$ for ether. The IV numerator and denominator then share $\mathrm{Var}(D)$, the within-day variance of the local-currency price of USDT, which is \NumPDShareNum{} of the numerator and \NumPDShareDen{} of the denominator (95\% interval \NumPDShareDenLo{} to \NumPDShareDenHi{}); $D$ carries \NumPDWithinD{} of the within-day variance of $L$. With $C$ alone as regressor the slope is \NumPDLamC{} (\NumPDLamCLo{} to \NumPDLamCHi{}), and calm months give \NumPDCalmLam{}, so the stress rule (it flagged \NumPNStressUnitMonths{} of \NumPNMonthCount{} venue-months, since $L$ includes drift in the official rate) does not split the sample. The panel therefore checks that each gap follows its own exchange-rate leg and adds little independent information on a venue-specific unit shift; the Bitfinex test (\S\ref{sec:anchor}) remains the identifying evidence. Won is the weakest case: Upbit gave \NumPNUpbitLam{} and Bithumb \NumPNBithumbLam{} (\NumPNBithumbLo{} to \NumPNBithumbHi{}).
 
-\paragraph{Placebos (post hoc).} Pairing a currency's gap with another currency's USDT price gave slopes well below one
+\paragraph{A second venue: Kraken.} We also pre-registered, before any Kraken fiat data were downloaded, the same within-day test on Kraken's EUR, GBP, CAD, CHF and AUD
+markets against Bitstamp's BTC/USD (JPY failed the coverage rule), with Kraken's USDT/USD as $X$ (Table~\ref{tab:fixed}). K1 (the pooled IV interval excludes 0) and K2 (a majority of currencies in $[0.8, 1.2]$) both passed. Pooled over
+\NumPKPooledStressDays{} unit-days the slope was \NumPKPooledStressLam{} (\NumPKPooledStressLo{} to \NumPKPooledStressHi{}), OLS
+\NumPKPooledStressOls{}, and by currency between \NumPKChfLam{} (CHF) and \NumPKEurLam{} (EUR) except AUD
+(\NumPKAudLam{}, \NumPKAudLo{} to \NumPKAudHi{}). Intraday moves of the exchange rate enter both sides here too. Placebos that pair a currency's gap with another currency's USDT price (post hoc) gave slopes well below one
 (median \NumEXPlaceboStressPairMedian{}, range \NumEXPlaceboStressPairMin{} to \NumEXPlaceboStressPairMax{}; \NumEXPlaceboStressPairsIncludeOne{} of
-\NumEXPlaceboStressPairs{} intervals include one); with no wedge (Binance.US against Bitstamp, October 2022, \NumEXCalmPrimaryHours{} hours)
+\NumEXPlaceboStressPairs{} intervals include one), and with no wedge (Binance.US against Bitstamp, October 2022, \NumEXCalmPrimaryHours{} hours)
 the slope was \NumEXCalmPrimaryLam{} (\NumEXCalmPrimaryLo{} to \NumEXCalmPrimaryHi{}).
-
-\paragraph{Caveats.} (a) On a venue that also lists BTC/USDT, $D-X-L$ equals, up to sign, the gap between that venue's implied
-BTC/USDT and Kraken's. A slope near one therefore partly reflects triangular arbitrage within the venue; the alternative it
-rules out is venue-specific crypto demand, as in the Bitfinex test. (b) The panel compares units within a day and makes no stress-versus-calm contrast: the stress rule flagged
-\NumPNStressUnitMonths{} of \NumPNMonthCount{} venue-months, because $L$ includes drift in the official rate, so the split
-is uninformative (calm pooled slope \NumPNPooledCalmLam{}). (c) Intraday moves in the official rate pull $\hat\lambda$ toward one, so the daily check with week fixed effects (\NumPNRobDailyLam{}) is uninformative. (d) Won is
-the weakest case: Upbit gave \NumPNUpbitLam{} and Bithumb \NumPNBithumbLam{} (\NumPNBithumbLo{} to \NumPNBithumbHi{}).
 
 \subsection{Held-out assets}
 \label{sec:heldout}
@@ -449,28 +430,20 @@ dislocation. In the March 2023 USDC run the token component on Binance.US was
 
 \section{Discussion}
 \label{sec:discussion}
-\paragraph{What aggregators and oracles should do.} Keep the plain median by default; it absorbs a minority of shifted
-sources. Where a group of sources shares a unit that can move by more than venue noise, as with local-currency markets
-at official rates, convert through an anchor with an external price and report the offset. We tested only crypto exchanges.
+\paragraph{What aggregators and oracles should do.} \emph{Who and inputs:} index providers, data vendors and oracle operators, with hourly prices of at least three assets per source, one outside reference venue and the stablecoin's price on both. \emph{Default:} keep the plain median, or the median of sources whose unit is known to be clean; the unit-aware fuser beats it in only some cells (Table~\ref{tab:bench}), and one open-rail venue matches it (Table~\ref{tab:td-index}). \emph{When the fuser helps:} when most trading shares one shifted unit and no clean subset has adequate coverage (Table~\ref{tab:fixed}). \emph{Monitoring:} return to the median when the unit-share interval includes both zero and one. \emph{Obstacles:} a distorted reference venue, simultaneous shifts at several sources and thin trading; the estimator cannot tell a shifted source from a shifted reference and then abstains from attribution. We tested only crypto exchanges.
 
-\paragraph{Limits.} Korean exchanges, with gaps net of the official won--dollar rate, gave \NumKRAnchMeanIv{} (Appendix~\ref{app:korea}). The diagnostic rests on three USD exchanges and the benchmark on three tests with few episodes each. The anchored evidence rests on Bitfinex's stress window, a Binance.US episode that is close to mechanical, and a panel that partly reflects triangular arbitrage. The Kraken slice
-is weak evidence of a venue-specific wedge, and the official-rate test has six units and a near-identity anchor conversion. A1 is not tested asset by
+\paragraph{Limits.} The scope is 2017 to 2025; our two 2026 candidate events had no usable sources or data. Korean exchanges, with gaps net of the official won--dollar rate, gave \NumKRAnchMeanIv{} (Appendix~\ref{app:korea}). The diagnostic rests on three USD exchanges and the benchmark on few episodes. The anchored evidence rests on Bitfinex's stress window, a Binance.US episode that is close to mechanical, and a panel that checks consistency (\S\ref{sec:panel}). A post hoc ablation shows that the unit correction lowers error only in the March 2023 held-out episode, and a threshold frozen on development episodes did not carry over, so we offer no validated deployment rule. A1 is not tested asset by
 asset, and the uneven per-asset scores of Table~\ref{tab:heldout-ci} suggest it fails for some. The estimator ties the plain
 median. When two of three exchanges share a biased unit, prices alone cannot say which is true.
 
-\paragraph{Ethics.} The study uses only free public sources (exchange price files and published reference rates), with no human subjects and no personal data.
-
-\paragraph{Reproducibility.} Every number is produced by a script and checked by a test that fails if it is stale. Each
-pre-registration was time-stamped before the data it tests were listed or downloaded (Table~\ref{tab:fixed}). The exchanges' terms do not
-allow redistributing raw files, so none is shared; scripts that rebuild them from the public interfaces are provided.
+\paragraph{Ethics and reproducibility.} The study uses only free public sources, with no human subjects and no personal data. Every number is produced by a script and checked by a test that fails if it is stale. Each
+pre-registration was time-stamped before the data it tests were listed or downloaded (Table~\ref{tab:fixed}). Raw files are not redistributed; scripts rebuild them from the public interfaces.
 \section{Conclusion}
 \label{sec:conclusion}
-Web services that fuse prices assume every source quotes the same unit. We identify a unit shift from public prices with
-the part of the price gaps that unrelated items share and a netted stablecoin anchor. On Bitfinex in 2018--19 the netted slope was \NumKStressDaySlopeAdj{}
-(interval \NumKStressDaySlopeAdjMoLo{} to \NumKStressDaySlopeAdjMoHi{}), and a pre-registered panel of eight currency units
-gave a pooled \NumPNPooledStressLam{}; we read these as close to one, with reservations. The median fails when sources
-share a wedge of one sign (\NumPFFusMOMae{} against \NumPFFusMAMae{} bps). Keep it by default, and correct for units when a
-shared unit can move and an anchor is available.
+We identify a unit shift from public prices with
+the gaps that unrelated items share and a netted stablecoin anchor. On Bitfinex in 2018--19 the netted slope was \NumKStressDaySlopeAdj{}
+(interval \NumKStressDaySlopeAdjMoLo{} to \NumKStressDaySlopeAdjMoHi{}); the panel check gave \NumPNPooledStressLam{}. The median fails when sources
+share a wedge of one sign (\NumPFFusMOMae{} against \NumPFFusMAMae{} bps); otherwise keep it.
 
 \FloatBarrier
 {\let\small\footnotesize

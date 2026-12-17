@@ -1,0 +1,116 @@
+{
+ "source": "paper/generated/bench_table.tex, td_realdata_table.tex",
+ "cells": [
+  {
+   "cell": "T1",
+   "fuser": 0.93,
+   "clean_median": 0.88,
+   "plain_median": 1.0,
+   "drop_deviant": 0.89,
+   "fuser_beats_clean": false,
+   "fuser_beats_plain": true,
+   "drop_deviant_beats_fuser": true
+  },
+  {
+   "cell": "T2",
+   "fuser": 1.5,
+   "clean_median": 0.79,
+   "plain_median": 1.0,
+   "drop_deviant": 0.94,
+   "fuser_beats_clean": false,
+   "fuser_beats_plain": false,
+   "drop_deviant_beats_fuser": true
+  },
+  {
+   "cell": "T3",
+   "fuser": 0.95,
+   "clean_median": 0.92,
+   "plain_median": 1.0,
+   "drop_deviant": 1.01,
+   "fuser_beats_clean": false,
+   "fuser_beats_plain": true,
+   "drop_deviant_beats_fuser": false
+  },
+  {
+   "cell": "T4",
+   "fuser": 0.97,
+   "clean_median": 1.07,
+   "plain_median": 1.0,
+   "drop_deviant": 1.13,
+   "fuser_beats_clean": true,
+   "fuser_beats_plain": true,
+   "drop_deviant_beats_fuser": false
+  },
+  {
+   "cell": "T5",
+   "fuser": 0.97,
+   "clean_median": 0.96,
+   "plain_median": 1.0,
+   "drop_deviant": 1.03,
+   "fuser_beats_clean": false,
+   "fuser_beats_plain": true,
+   "drop_deviant_beats_fuser": false
+  },
+  {
+   "cell": "X1",
+   "fuser": 0.72,
+   "clean_median": 0.65,
+   "plain_median": 1.0,
+   "drop_deviant": null,
+   "fuser_beats_clean": false,
+   "fuser_beats_plain": true,
+   "drop_deviant_beats_fuser": null
+  },
+  {
+   "cell": "X2",
+   "fuser": 1.33,
+   "clean_median": 0.63,
+   "plain_median": 1.0,
+   "drop_deviant": null,
+   "fuser_beats_clean": false,
+   "fuser_beats_plain": false,
+   "drop_deviant_beats_fuser": null
+  },
+  {
+   "cell": "X3",
+   "fuser": 2.46,
+   "clean_median": 4.04,
+   "plain_median": 1.0,
+   "drop_deviant": null,
+   "fuser_beats_clean": true,
+   "fuser_beats_plain": false,
+   "drop_deviant_beats_fuser": null
+  },
+  {
+   "cell": "X4",
+   "fuser": 1.32,
+   "clean_median": 2.02,
+   "plain_median": 1.0,
+   "drop_deviant": null,
+   "fuser_beats_clean": true,
+   "fuser_beats_plain": false,
+   "drop_deviant_beats_fuser": null
+  }
+ ],
+ "fuser_beats_clean_median_in": "3 of 9",
+ "fuser_beats_plain_median_in": "5 of 9",
+ "median_error_bps_unit_aware_vs_open_rail": {
+  "all": [
+   6.0,
+   6.0
+  ],
+  "2017": [
+   54.5,
+   44.2
+  ],
+  "2018-19": [
+   8.8,
+   8.5
+  ],
+  "2023": [
+   4.0,
+   3.6
+  ]
+ },
+ "note": "Lower is better. Clean-source median is an ex-post oracle (it assumes the clean sources are known)."
+}
